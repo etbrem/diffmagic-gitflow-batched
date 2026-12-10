@@ -22,4 +22,4 @@ jobs:
       - name: Test manifest validation
         run: python -m unittest discover -s scripts -p 'test_*.py' -v
       - name: Validate committed dataset
-        run: python -c "from pathlib import Path; from scripts.dispatch_batch import load_cases; rows=load_cases(Path('dataset/commits.csv')); print(f'Validated {len(rows)} dataset rows.')"
+        run: python -c "from pathlib import Path; from scripts.dispatch_batch import load_cases; rows=load_cases(Path('data/commits.csv')); print(f'Validated {len(rows)} dataset rows.')"
