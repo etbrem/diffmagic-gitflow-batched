@@ -22,7 +22,7 @@ permissions:
 jobs:
   prepare-cache:
     name: Prepare this repository's Diffmagic runtime cache
-    uses: etbrem/diffmagic-gitflow/.github/workflows/install-diffmagic.yml@037541ec2b7495456ab2928480786ceacbec46a4
+    uses: etbrem/diffmagic-gitflow/.github/workflows/install-diffmagic.yml@e9dc4d8ac22ac07f058dc03d4ef2ca3a5cd0c5d2
     with:
       cache_only: true
 
