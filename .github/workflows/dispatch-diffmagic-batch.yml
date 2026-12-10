@@ -1,0 +1,76 @@
+name: Dispatch Diffmagic batch
+run-name: Diffmagic batch ${{ inputs.manifest_path }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest_path:
+        description: CSV dataset path in this repository
+        required: true
+        type: string
+        default: dataset/commits.csv
+      max_parallel:
+        description: Maximum independent case runs dispatched at once
+        required: true
+        type: number
+        default: 3
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  prepare-cache:
+    name: Prepare this repository's Diffmagic runtime cache
+    uses: etbrem/diffmagic-gitflow/.github/workflows/install-diffmagic.yml@037541ec2b7495456ab2928480786ceacbec46a4
+    with:
+      cache_only: true
+
+  dispatch:
+    name: Dispatch independent commit runs
+    needs: prepare-cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Check out batch manifest and dispatcher
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate dispatcher inputs
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          MAX_PARALLEL: ${{ inputs.max_parallel }}
+        run: |
+          set -euo pipefail
+          test -f "$MANIFEST_PATH"
+          python3 - "$MAX_PARALLEL" <<'PY'
+          import sys
+          value = int(sys.argv[1])
+          if not 1 <= value <= 10:
+              raise SystemExit("max_parallel must be between 1 and 10.")
+          PY
+
+      - name: Dispatch and monitor bounded batches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          MAX_PARALLEL: ${{ inputs.max_parallel }}
+          CASE_WORKFLOW: run-diffmagic-case.yml
+          TARGET_REF: ${{ github.ref_name }}
+        run: python3 scripts/dispatch_batch.py
+
+      - name: Publish batch run-ID manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diffmagic-batch-dispatch-manifest
+          path: batch-results.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6
