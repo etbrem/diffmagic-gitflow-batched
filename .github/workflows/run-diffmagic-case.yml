@@ -1,0 +1,62 @@
+name: Run Diffmagic case
+run-name: Diffmagic ${{ inputs.test_id }} [${{ inputs.batch_id }}]
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_id:
+        description: Unique short case identifier
+        required: true
+        type: string
+      source_repository:
+        description: Public source repository in OWNER/REPO form
+        required: true
+        type: string
+      before:
+        description: Full parent commit SHA
+        required: true
+        type: string
+      after:
+        description: Full commit SHA to analyze
+        required: true
+        type: string
+      batch_id:
+        description: Batch correlation ID
+        required: false
+        type: string
+        default: manual
+
+permissions:
+  contents: read
+
+jobs:
+  validate-input:
+    name: Verify source commit and direct parent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out harness validation script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate exact public commit pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+          BEFORE_SHA: ${{ inputs.before }}
+          AFTER_SHA: ${{ inputs.after }}
+          TEST_ID: ${{ inputs.test_id }}
+        run: python3 scripts/validate_commit_pair.py
+
+  diffmagic:
+    name: Execute Diffmagic pipeline
+    needs: validate-input
+    permissions:
+      contents: read
+    uses: etbrem/diffmagic-gitflow/.github/workflows/run-diffmagic.yml@e9dc4d8ac22ac07f058dc03d4ef2ca3a5cd0c5d2
+    with:
+      source_repository: ${{ inputs.source_repository }}
+      before: ${{ inputs.before }}
+      after: ${{ inputs.after }}
+      artifact_prefix: ${{ inputs.test_id }}
