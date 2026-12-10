@@ -8,7 +8,7 @@ on:
         description: CSV dataset path in this repository
         required: true
         type: string
-        default: dataset/commits.csv
+        default: data/commits.csv
       max_parallel:
         description: Maximum independent case runs dispatched at once
         required: true
