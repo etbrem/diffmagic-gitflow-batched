@@ -117,12 +117,16 @@ def persist(results: list[dict], path: Path) -> None:
         "results": results,
     }
     path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def write_summary(results: list[dict]) -> None:
     summary = Path(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"))
+    failures = sum(1 for item in results if item.get("status") != "completed" or item.get("conclusion") != "success")
     with summary.open("a", encoding="utf-8") as handle:
-        done = sum(1 for item in results if item.get("status") in ("completed", "dispatch_error", "run_not_found"))
-        handle.write("\n## Diffmagic batch progress\n\n")
-        handle.write(f"- Cases recorded: **{len(results)}**\n")
-        handle.write(f"- Completed / dispatch errors / uncorrelated: **{done}**\n")
+        handle.write("\n## Diffmagic batch results\n\n")
+        handle.write(f"- Cases: **{len(results)}**\n")
+        handle.write(f"- Successful: **{len(results) - failures}**\n")
+        handle.write(f"- Failed or uncorrelated: **{failures}**\n\n")
         handle.write("| Test ID | Source commit | Workflow run | Conclusion |\n")
         handle.write("|---|---|---:|---|\n")
         for item in results:
@@ -206,6 +210,7 @@ def main() -> int:
                 time.sleep(15)
 
     persist(results, output)
+    write_summary(results)
     failures = [item for item in results if item["status"] != "completed" or item.get("conclusion") != "success"]
     print(f"Recorded {len(results)} case runs; {len(failures)} did not succeed.", flush=True)
     return 1 if failures else 0
